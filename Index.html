@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nhớ Ngày – Lịch giỗ gia đình</title>
+<meta name="description" content="Nhập ngày giỗ âm lịch, sinh nhật của gia đình và đưa vào ứng dụng Lịch của điện thoại để được nhắc tự động.">
+<meta name="theme-color" content="#8a4f1f">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: ấm, chậm, chữ to – cho cả ông bà dùng.
+   IDEA: cuốn sổ ghi ngày giỗ của gia đình, mỗi ngày là một tấm thẻ; cuối sổ là nút "đưa vào Lịch".
+   PICTURE: các thẻ ngày giỗ với số ngày còn lại thật lớn.
+   COLOUR/TYPE: hổ phách – nâu trầm, nền kem; Be Vietnam Pro.
+   LAYOUT: một cột: đầu trang → sổ ngày → đưa vào Lịch → sao lưu. */
+:root{color-scheme:light dark;--bg:light-dark(#fff8ee,#1d140c);--card:light-dark(#fff,#2a1d12);--ink:light-dark(#3a2410,#f6e9d6);--soft:light-dark(#7a5a3a,#d6bf9f);--brand:light-dark(#8a4f1f,#f0a95e);--on:light-dark(#fff,#1d140c);--tint:light-dark(#faeeda,#3a2816);--line:light-dark(#ecd9bf,#4a3520);--pink:light-dark(#fbeaf0,#4b1528);--pinkInk:light-dark(#72243e,#fbeaf0);--blue:light-dark(#e6f1fb,#042c53);--blueInk:light-dark(#0c447c,#e6f1fb);--warn:light-dark(#9a3412,#fdba74)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.55 "Be Vietnam Pro",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.15;margin:0;text-wrap:balance}
+.wrap{max-width:760px;margin:0 auto;padding:0 max(4vw,14px)}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--warn);outline-offset:2px}
+.btn{min-height:52px;padding:0 20px;border-radius:14px;border:0;background:var(--brand);color:var(--on);font-weight:700;font-size:18px}
+.btn.ghost{background:transparent;color:var(--brand);border:2px solid var(--brand)}
+.btn.small{min-height:44px;font-size:16px;padding:0 14px}
+.muted{color:var(--soft)}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--tint);border-bottom:1px solid var(--line);padding:22px 0 20px}
+header h1{font-size:clamp(32px,6vw,44px);font-weight:800}
+.today{margin-top:6px;font-size:17px}
+</style>
+<header><div class="wrap">
+  <h1>Nhớ Ngày</h1>
+  <div class="today" id="today"></div>
+  <p class="muted" style="margin:8px 0 0">Ghi ngày giỗ (âm lịch), sinh nhật của gia đình, rồi đưa vào ứng dụng <b>Lịch</b> của điện thoại để được nhắc tự động.</p>
+
+<style>
+.help{margin-top:18px}
+.help>summary{list-style:none;min-height:52px;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 18px;border-radius:14px;background:var(--card);border:2px solid var(--brand);color:var(--brand);font-weight:700;cursor:pointer}
+.help>summary::-webkit-details-marker{display:none}
+.help>summary::after{content:"Mở";font-weight:600;font-size:15px}
+.help[open]>summary::after{content:"Thu gọn"}
+.hbody{background:var(--card);border:1px solid var(--line);border-top:0;border-radius:0 0 18px 18px;margin-top:-8px;padding:20px 18px 8px}
+.hbody h3{font-size:21px;margin:6px 0 8px;display:flex;gap:10px;align-items:center}
+.hbody h3 .n{flex:none;width:34px;height:34px;border-radius:50%;background:var(--brand);color:var(--on);display:grid;place-items:center;font-size:17px}
+.hbody ol{padding-left:22px;margin:0 0 16px}
+.hbody li{margin:7px 0}
+.tip{background:var(--tint);border-radius:12px;padding:10px 14px;font-size:16px;margin:0 0 16px}
+</style>
+<details class="help" id="help">
+  <summary>Hướng dẫn sử dụng</summary>
+  <div class="hbody">
+    <h3><span class="n">1</span>Thêm ngày giỗ</h3>
+    <ol>
+      <li>Bấm <b>+ Thêm ngày</b>, chọn <b>Giỗ</b>.</li>
+      <li>Gõ tên người mất, ví dụ <i>Ông nội</i>. Trang tự ghi thành "Giỗ Ông nội".</li>
+      <li>Để nguyên <b>Âm lịch</b>, chọn <b>ngày</b> và <b>tháng</b> âm của ngày giỗ.</li>
+      <li>Năm mất có thể bỏ trống. Nếu nhập, trang ghi thêm "Giỗ đầu", "Giỗ lần thứ 3"…</li>
+      <li>Xem ô <b>Lần tới</b> để kiểm tra ngày dương tương ứng, rồi bấm <b>Lưu</b>.</li>
+    </ol>
+    <p class="tip">Chỉ nhớ ngày mất theo dương lịch? Chọn <b>Dương lịch</b>, nhập ngày, tháng và <b>năm mất</b>. Trang hiện ngày âm tương ứng; bấm <b>Tính giỗ theo ngày âm này</b>.</p>
+    <h3><span class="n">2</span>Thêm sinh nhật, ngày khác</h3>
+    <ol>
+      <li>Bấm <b>+ Thêm ngày</b>, chọn <b>Sinh nhật</b> (hoặc <b>Khác</b> cho ngày cưới, ngày kỷ niệm).</li>
+      <li>Gõ tên, chọn ngày và tháng. Mặc định là <b>Dương lịch</b>; ai tính sinh nhật theo âm lịch thì bấm <b>Âm lịch</b>.</li>
+      <li>Nhập năm sinh nếu muốn trang ghi "Tròn … tuổi", rồi bấm <b>Lưu</b>.</li>
+    </ol>
+    <p class="tip"><b>Nhắc tôi:</b> chọn tối đa 2 mốc. Giỗ mặc định nhắc trước 7 ngày và trước 1 ngày; sinh nhật nhắc trước 1 ngày và đúng ngày. Điện thoại báo lúc 7 giờ sáng.</p>
+    <h3><span class="n">3</span>Đưa vào Lịch của iPhone</h3>
+    <ol>
+      <li>Làm một lần đầu tiên: mở ứng dụng <b>Lịch</b>, bấm <b>Lịch</b> ở dưới cùng › <b>Thêm lịch</b>, đặt tên <b>Nhớ Ngày</b> › <b>Xong</b>.</li>
+      <li>Quay lại trang này (mở bằng <b>Safari</b>), nhập xong các ngày.</li>
+      <li>Ở phần <b>Đưa vào Lịch điện thoại</b>, chọn số năm (nên để <b>10 năm</b>), bấm <b>Tạo tệp lịch</b>.</li>
+      <li>iPhone hiện danh sách sự kiện. Bấm <b>Thêm tất cả</b>, chọn lịch <b>Nhớ Ngày</b>.</li>
+      <li>Mở ứng dụng Lịch, xem tới tháng có ngày giỗ để kiểm tra.</li>
+    </ol>
+    <p class="tip">Từ đây điện thoại <b>tự nhắc</b>, không cần mở lại trang này. Khi thêm một ngày mới: lưu ngày đó, mở lại và bấm <b>Chỉ đưa ngày này vào Lịch</b>.</p>
+  </div>
+</details>
+</div></header>
+
+<style>
+.sec{padding-top:22px;padding-bottom:6px}
+.sec h2{font-size:clamp(24px,4.5vw,30px);margin-bottom:12px}
+.list{display:grid;gap:12px}
+.ev{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:12px;align-items:center;padding:14px 16px;border-radius:18px;border:0;text-align:left;width:100%}
+.ev .ic{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.45)}
+.ev .nm{font-weight:700;font-size:19px}
+.ev .ln{font-size:15px;opacity:.85}
+.ev .dd{text-align:center;font-weight:800;font-size:28px;line-height:1}
+.ev .dd small{display:block;font-size:13px;font-weight:600}
+.t-gio{background:var(--tint);color:light-dark(#633806,#faeeda)}
+.t-sinhNhat{background:var(--pink);color:var(--pinkInk)}
+.t-khac{background:var(--blue);color:var(--blueInk)}
+.empty{padding:26px;border:2px dashed var(--line);border-radius:18px;text-align:center}
+.add{margin-top:14px;width:100%}
+</style>
+<main>
+<section class="sec wrap">
+  <h2>Ngày của gia đình</h2>
+  <div class="list" id="list"></div>
+  <button class="btn add" id="addBtn">+ Thêm ngày</button>
+</section>
+
+<style>
+.dlg{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center;z-index:9;overflow:auto}
+.panel{background:var(--bg);width:min(680px,100%);border-radius:22px 22px 0 0;padding:18px 18px 24px;max-height:100dvh;overflow:auto}
+@media(min-width:700px){.dlg{align-items:center}.panel{border-radius:22px}}
+.panel h3{font-size:24px;margin-bottom:12px}
+.types{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:14px}
+.types button{min-height:64px;border-radius:14px;border:1px solid var(--line);background:var(--card);font-weight:600}
+.types button[aria-pressed=true]{border:2px solid var(--brand);background:var(--tint);color:var(--brand)}
+label.f{display:block;font-size:15px;color:var(--soft);margin:12px 0 4px}
+.in{width:100%;min-height:50px;border-radius:12px;border:1px solid var(--line);background:var(--card);padding:8px 12px;font-size:18px}
+.seg{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.seg button{min-height:48px;border:0;background:var(--card);font-weight:600}
+.seg button[aria-pressed=true]{background:var(--tint);color:var(--brand)}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--card)}
+.chips button[aria-pressed=true]{background:var(--brand);color:var(--on);border-color:var(--brand)}
+.prev{margin-top:14px;padding:12px 14px;border-radius:14px;background:var(--tint);font-size:16px}
+.prev b{font-size:17px}
+.sug{margin-top:10px;padding:10px 12px;border:1px dashed var(--brand);border-radius:12px;font-size:16px}
+.err{color:var(--warn);font-size:15px;margin-top:4px}
+.acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.acts .btn{flex:1 1 160px}
+</style>
+<div class="dlg" id="dlg" hidden role="dialog" aria-modal="true" aria-labelledby="dlgTitle">
+  <div class="panel">
+    <h3 id="dlgTitle">Thêm ngày</h3>
+    <div class="types" id="types">
+      <button data-t="gio">Giỗ</button><button data-t="sinhNhat">Sinh nhật</button><button data-t="khac">Khác</button>
+    </div>
+    <label class="f" for="fName">Tên</label>
+    <input class="in" id="fName" placeholder="Ví dụ: Ông nội">
+    <div class="err" id="eName" hidden>Nhập tên để dễ nhận ra</div>
+    <label class="f">Lịch</label>
+    <div class="seg" id="cal"><button data-l="1">Âm lịch</button><button data-l="0">Dương lịch</button></div>
+    <div class="row2" style="margin-top:10px">
+      <div><label class="f" for="fDay">Ngày</label><select class="in" id="fDay"></select></div>
+      <div><label class="f" for="fMonth">Tháng</label><select class="in" id="fMonth"></select></div>
+    </div>
+    <label class="f" for="fYear" id="lYear">Năm mất (âm lịch) – không bắt buộc</label>
+    <input class="in" id="fYear" inputmode="numeric" maxlength="4" placeholder="Ví dụ: 1990">
+    <div class="sug" id="sug" hidden></div>
+    <div class="prev" id="prev"></div>
+    <label class="f">Nhắc tôi (tối đa 2 mốc – giới hạn của ứng dụng Lịch trên iPhone)</label>
+    <div class="chips" id="rem"></div>
+    <label class="f" for="fNote">Ghi chú – không bắt buộc</label>
+    <input class="in" id="fNote" placeholder="Ví dụ: Cúng ở nhà bác Hai">
+    <div class="acts">
+      <button class="btn" id="save">Lưu</button>
+      <button class="btn ghost" id="cancel">Đóng</button>
+    </div>
+    <div class="acts" id="editActs">
+      <button class="btn ghost small" id="one">Chỉ đưa ngày này vào Lịch</button>
+      <button class="btn ghost small" id="del" style="color:var(--warn);border-color:var(--warn)">Xoá</button>
+    </div>
+  </div>
+</div>
+
+<style>
+.box{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px}
+.opts{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0 12px}
+.check{display:flex;gap:10px;align-items:center;min-height:44px;font-size:17px}
+.check input{width:24px;height:24px}
+ol.steps{padding-left:22px;margin:8px 0}
+ol.steps li{margin:6px 0}
+details.how{margin-top:12px;border-top:1px solid var(--line);padding-top:8px}
+details.how summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:pointer}
+.note{font-size:15px}
+</style>
+<section class="sec wrap" id="cal-export">
+  <h2>Đưa vào Lịch điện thoại</h2>
+  <div class="box">
+    <p style="margin-top:0">Tạo một tệp lịch có sẵn các ngày trên (đã đổi sang dương lịch) kèm lời nhắc. Mở tệp trên điện thoại là thêm vào ứng dụng <b>Lịch</b>, và điện thoại sẽ <b>tự nhắc</b> đúng ngày, kể cả khi khoá máy.</p>
+    <div class="opts" role="group" aria-label="Số năm">
+      <span>Tạo lịch cho:</span>
+      <span class="chips" id="years"><button data-y="5">5 năm</button><button data-y="10">10 năm</button><button data-y="20">20 năm</button></span>
+    </div>
+    <label class="check"><input type="checkbox" id="heroes"> Thêm ngày kỷ niệm 15 anh hùng dân tộc (nhắc đúng ngày)</label>
+    <button class="btn" id="exportAll" style="width:100%;margin-top:8px">Tạo tệp lịch</button>
+    <p class="note muted" id="exportInfo"></p>
+    <details class="how" open>
+      <summary>Cách thêm vào iPhone</summary>
+      <ol class="steps">
+        <li>Lần đầu: mở ứng dụng <b>Lịch</b> › <b>Lịch</b> (dưới cùng) › <b>Thêm lịch</b>, đặt tên <b>Nhớ Ngày</b>.</li>
+        <li>Mở trang này bằng <b>Safari</b>, bấm <b>Tạo tệp lịch</b>.</li>
+        <li>iPhone hiện danh sách sự kiện: bấm <b>Thêm tất cả</b>, chọn lịch <b>Nhớ Ngày</b>. Nếu máy hỏi tải về, bấm <b>Tải về</b> rồi mở tệp trong ứng dụng <b>Tệp</b>.</li>
+      </ol>
+    </details>
+    <details class="how">
+      <summary>Cách thêm vào Google Lịch (Android, máy tính)</summary>
+      <ol class="steps">
+        <li>Trên máy tính, tạo tệp lịch và lưu lại.</li>
+        <li>Vào <b>calendar.google.com</b> › <b>Cài đặt</b> › <b>Thêm lịch</b> › <b>Tạo lịch mới</b>, đặt tên <b>Nhớ Ngày</b>.</li>
+        <li><b>Cài đặt</b> › <b>Nhập và xuất</b> › chọn tệp, chọn lịch <b>Nhớ Ngày</b> › <b>Nhập</b>. Lịch tự có trên điện thoại Android cùng tài khoản.</li>
+      </ol>
+      <p class="note muted">Máy Android nên dùng app Nhớ Ngày: nhắc trực tiếp, không cần bước này.</p>
+    </details>
+    <details class="how">
+      <summary>Thêm, sửa hay xoá ngày sau này</summary>
+      <ul class="note">
+        <li><b>Thêm một ngày mới:</b> lưu ngày đó, mở lại rồi bấm <b>Chỉ đưa ngày này vào Lịch</b>.</li>
+        <li><b>Sửa hoặc xoá:</b> trong ứng dụng Lịch, xoá cả lịch <b>Nhớ Ngày</b> (iPhone: Lịch › nút ⓘ cạnh Nhớ Ngày › Xoá lịch), tạo lại lịch trống cùng tên, rồi bấm <b>Tạo tệp lịch</b> để đưa lại toàn bộ.</li>
+        <li>Năm cuối cùng có sẵn sự kiện <b>"Gia hạn lịch Nhớ Ngày"</b> để nhắc bạn tạo lịch mới.</li>
+      </ul>
+    </details>
+  </div>
+</section>
+
+<section class="sec wrap" style="padding-bottom:34px">
+  <h2>Sao lưu</h2>
+  <div class="box">
+    <p style="margin-top:0" class="note">Danh sách chỉ lưu trong trình duyệt của máy này. Nên sao lưu ra tệp và gửi cho chính mình (Zalo, email). Tệp dùng được với cả app Nhớ Ngày trên Android.</p>
+    <div class="acts" style="margin-top:6px">
+      <button class="btn ghost small" id="backup">Sao lưu ra tệp</button>
+      <label class="btn ghost small" style="display:inline-flex;align-items:center;justify-content:center">Khôi phục từ tệp<input type="file" id="restore" accept=".json,application/json" hidden></label>
+    </div>
+    <p class="note" id="msg" role="status"></p>
+  </div>
+</section>
+</main>
+<footer class="wrap muted note" style="padding:0 0 30px">Âm lịch Việt Nam (UTC+7), tính ngay trên máy. Tháng nhuận trùng tháng giỗ: tính tháng thường. Giỗ ngày 30 mà tháng thiếu: tính ngày 29.</footer>
+
+<script>
+const VSOP=[[[175347046,0,0],[3341656,4.6692568,6283.07585],[34894,4.6261,12566.1517],[3497,2.7441,5753.3849],[3418,2.8289,3.5231],[3136,3.6277,77713.7715],[2676,4.4181,7860.4194],[2343,6.1352,3930.2097],[1324,0.7425,11506.7698],[1273,2.0371,529.691],[1199,1.1096,1577.3435],[990,5.233,5884.927],[902,2.045,26.298],[857,3.508,398.149],[780,1.179,5223.694],[753,2.533,5507.553],[505,4.583,18849.228],[492,4.205,775.523],[357,2.92,0.067],[317,5.849,11790.629],[284,1.899,796.298],[271,0.315,10977.079],[243,0.345,5486.778],[206,4.806,2544.314],[205,1.869,5573.143],[202,2.458,6069.777],[156,0.833,213.299],[132,3.411,2942.463],[126,1.083,20.775],[115,0.645,0.98],[103,0.636,4694.003],[102,0.976,15720.839],[102,4.267,7.114],[99,6.21,2146.17],[98,0.68,155.42],[86,5.98,161000.69],[85,1.3,6275.96],[85,3.67,71430.7],[80,1.81,17260.15],[79,3.04,12036.46],[75,1.76,5088.63],[74,3.5,3154.69],[74,4.68,801.82],[70,0.83,9437.76],[62,3.98,8827.39],[61,1.82,7084.9],[57,2.78,6286.6],[56,4.39,14143.5],[56,3.47,6279.55],[52,0.19,12139.55],[52,1.33,1748.02],[51,0.28,5856.48],[49,0.49,1194.45],[41,5.37,8429.24],[41,2.4,19651.05],[39,6.17,10447.39],[37,6.04,10213.29],[37,2.57,1059.38],[36,1.71,2352.87],[36,1.78,6812.77],[33,0.59,17789.85],[30,0.44,83996.85],[30,2.74,1349.87],[25,3.16,4690.48]],[[628331966747,0,0],[206059,2.678235,6283.07585],[4303,2.6351,12566.1517],[425,1.59,3.523],[119,5.796,26.298],[109,2.966,1577.344],[93,2.59,18849.23],[72,1.14,529.69],[68,1.87,398.15],[67,4.41,5507.55],[59,2.89,5223.69],[56,2.17,155.42],[45,0.4,796.3],[36,0.47,775.52],[29,2.65,7.11],[21,5.34,0.98],[19,1.85,5486.78],[19,4.97,213.3],[17,2.99,6275.96],[16,0.03,2544.31],[16,1.43,2146.17],[15,1.21,10977.08],[12,2.83,1748.02],[12,3.26,5088.63],[12,5.27,1194.45],[12,2.08,4694.0],[11,0.77,553.57],[10,1.3,6286.6],[10,4.24,1349.87],[9,2.7,242.73],[9,5.64,951.72],[8,5.3,2352.87],[6,2.65,9437.76],[6,4.67,4690.48]],[[52919,0,0],[8720,1.0721,6283.0758],[309,0.867,12566.152],[27,0.05,3.52],[16,5.19,26.3],[16,3.68,155.42],[10,0.76,18849.23],[9,2.06,77713.77],[7,0.83,775.52],[5,4.66,1577.34],[4,1.03,7.11],[4,3.44,5573.14],[3,5.14,796.3],[3,6.05,5507.55],[3,1.19,242.73],[3,6.12,529.69],[3,0.31,398.15],[3,2.28,553.57],[2,4.38,5223.69],[2,3.75,0.98]],[[289,5.844,6283.076],[35,0,0],[17,5.49,12566.15],[3,5.2,155.42],[1,4.72,3.52],[1,5.3,18849.23],[1,5.97,242.73]],[[114,3.142,0],[8,4.13,6283.08],[1,3.84,12566.15]],[[1,3.14,0]]];
+
+// Âm lịch Việt Nam (UTC+7): khung Hồ Ngọc Đức, Sóc theo Meeus ch.49, Mặt Trời VSOP87 rút gọn.
+const Lunar=(()=>{
+const DR=Math.PI/180,TZ=7,EPOCH=2415021.076998695,SYN=29.530588853,KOFF=1237;
+const fl=Math.floor;
+function jdFromDate(d,m,y){const a=fl((14-m)/12),yy=y+4800-a,mm=m+12*a-3;let jd=d+fl((153*mm+2)/5)+365*yy+fl(yy/4)-fl(yy/100)+fl(yy/400)-32045;if(jd<2299161)jd=d+fl((153*mm+2)/5)+365*yy+fl(yy/4)-32083;return jd}
+function jdToDate(jd){let b,c;if(jd>2299160){const a=jd+32044;b=fl((4*a+3)/146097);c=a-fl(b*146097/4)}else{b=0;c=jd+32082}const d=fl((4*c+3)/1461),e=c-fl(1461*d/4),m=fl((5*e+2)/153);return[e-fl((153*m+2)/5)+1,m+3-12*fl(m/10),b*100+d-4800+fl(m/10)]}
+function deltaT(y){let s,t;if(y<1860){const u=(y-1820)/100;s=-20+32*u*u}else if(y<1900){t=y-1860;s=7.62+0.5737*t-0.251754*t*t+0.01680668*t**3-0.0004473624*t**4+t**5/233174}else if(y<1920){t=y-1900;s=-2.79+1.494119*t-0.0598939*t*t+0.0061966*t**3-0.000197*t**4}else if(y<1941){t=y-1920;s=21.20+0.84493*t-0.076100*t*t+0.0020936*t**3}else if(y<1961){t=y-1950;s=29.07+0.407*t-t*t/233+t**3/2547}else if(y<1986){t=y-1975;s=45.45+1.067*t-t*t/260-t**3/718}else if(y<2005){t=y-2000;s=63.86+0.3345*t-0.060374*t*t+0.0017275*t**3+0.000651814*t**4+0.00002373599*t**5}else if(y<2050){t=y-2000;s=62.92+0.32217*t+0.005589*t*t}else if(y<2150){const u=(y-1820)/100;s=-20+32*u*u-0.5628*(2150-y)}else{const u=(y-1820)/100;s=-20+32*u*u}return s/86400}
+const yearOf=jd=>2000+(jd-2451545)/365.25,sin=Math.sin;
+function newMoonJde(k){const T=k/1236.85,T2=T*T,T3=T2*T,T4=T3*T;const jde=2451550.09766+29.530588861*k+0.00015437*T2-0.000000150*T3+0.00000000073*T4;const E=1-0.002516*T-0.0000074*T2;const M=(2.5534+29.10535670*k-0.0000014*T2-0.00000011*T3)*DR,Mp=(201.5643+385.81693528*k+0.0107582*T2+0.00001238*T3-0.000000058*T4)*DR,F=(160.7108+390.67050284*k-0.0016118*T2-0.00000227*T3+0.000000011*T4)*DR,Om=(124.7746-1.56375588*k+0.0020672*T2+0.00000215*T3)*DR;
+let c=-0.40720*sin(Mp)+0.17241*E*sin(M)+0.01608*sin(2*Mp)+0.01039*sin(2*F)+0.00739*E*sin(Mp-M)-0.00514*E*sin(Mp+M)+0.00208*E*E*sin(2*M)-0.00111*sin(Mp-2*F)-0.00057*sin(Mp+2*F)+0.00056*E*sin(2*Mp+M)-0.00042*sin(3*Mp)+0.00042*E*sin(M+2*F)+0.00038*E*sin(M-2*F)-0.00024*E*sin(2*Mp-M)-0.00017*sin(Om)-0.00007*sin(Mp+2*M)+0.00004*sin(2*Mp-2*F)+0.00004*sin(3*M)+0.00003*sin(Mp+M-2*F)+0.00003*sin(2*Mp+2*F)-0.00003*sin(Mp+M+2*F)+0.00003*sin(Mp-M+2*F)-0.00002*sin(Mp-M-2*F)-0.00002*sin(3*Mp+M)+0.00002*sin(4*Mp);
+const A=[299.77+0.107408*k-0.009173*T2,251.88+0.016321*k,251.83+26.651886*k,349.42+36.412478*k,84.66+18.206239*k,141.74+53.303771*k,207.14+2.453732*k,154.84+7.306860*k,34.52+27.261239*k,207.19+0.121824*k,291.34+1.844379*k,161.72+24.198154*k,239.56+25.513099*k,331.55+3.592518*k],W=[0.000325,0.000165,0.000164,0.000126,0.000110,0.000062,0.000060,0.000056,0.000047,0.000042,0.000040,0.000037,0.000035,0.000023];
+for(let i=0;i<14;i++)c+=W[i]*sin(A[i]*DR);return jde+c}
+function newMoonUt(k){const j=newMoonJde(k);return j-deltaT(yearOf(j))}
+function sunLong(jdUt){const jde=jdUt+deltaT(yearOf(jdUt)),T=(jde-2451545)/36525,tau=T/10;let L=0,p=1;for(const s of VSOP){let x=0;for(const t of s)x+=t[0]*Math.cos(t[1]+t[2]*tau);L+=x*p;p*=tau}L/=1e8;let lam=L*180/Math.PI+180-0.09033/3600;const om=(125.04452-1934.136261*T)*DR,ls=(280.4665+36000.7698*T)*DR,lm=(218.3165+481267.8813*T)*DR;lam+=(-17.20*sin(om)-1.32*sin(2*ls)-0.23*sin(2*lm)+0.21*sin(2*om))/3600-20.4898/3600;lam%=360;if(lam<0)lam+=360;return lam*DR}
+const cNM=new Map(),cSS=new Map(),cM11=new Map(),cLO=new Map();
+const memo=(m,k,f)=>{let v=m.get(k);if(v===undefined){v=f();m.set(k,v)}return v};
+const nmDay=kk=>memo(cNM,kk,()=>fl(newMoonUt(kk-KOFF)+0.5+TZ/24));
+const sunSec=dn=>memo(cSS,dn,()=>fl(sunLong(dn-0.5-TZ/24)/Math.PI*6));
+const month11=y=>memo(cM11,y,()=>{const k=fl((jdFromDate(31,12,y)-EPOCH)/SYN);let nm=nmDay(k);if(sunSec(nm)>=9)nm=nmDay(k-1);return nm});
+const leapOff=a11=>memo(cLO,a11,()=>{const k=fl((a11-EPOCH)/SYN+0.5);let last,i=1,arc=sunSec(nmDay(k+i));do{last=arc;i++;arc=sunSec(nmDay(k+i))}while(arc!==last&&i<14);return i-1});
+function fromSolar(d,m,y){const dn=jdFromDate(d,m,y),k=fl((dn-EPOCH)/SYN);let ms=nmDay(k+1);if(ms>dn)ms=nmDay(k);let a11=month11(y),b11=a11,ly;if(a11>=ms){ly=y;a11=month11(y-1)}else{ly=y+1;b11=month11(y+1)}const ld=dn-ms+1,diff=fl((ms-a11)/29);let leap=false,lm=diff+11;if(b11-a11>365){const lo=leapOff(a11);if(diff>=lo){lm=diff+10;if(diff===lo)leap=true}}if(lm>12)lm-=12;if(lm>=11&&diff<4)ly-=1;return{day:ld,month:lm,year:ly,leap}}
+function toSolar(ld,lm,ly,leap=false){let a11,b11;if(lm<11){a11=month11(ly-1);b11=month11(ly)}else{a11=month11(ly);b11=month11(ly+1)}const k=fl(0.5+(a11-EPOCH)/SYN);let off=lm-11;if(off<0)off+=12;if(b11-a11>365){const lo=leapOff(a11);let lmn=lo-2;if(lmn<0)lmn+=12;if(leap&&lm!==lmn)return null;if(leap||off>=lo)off+=1}else if(leap)return null;const r=jdToDate(nmDay(k+off)+ld-1);return new Date(r[2],r[1]-1,r[0])}
+function monthLength(m,y){const f=toSolar(1,m,y);if(!f)return 0;const d=new Date(f.getFullYear(),f.getMonth(),f.getDate()+29);return fromSolar(d.getDate(),d.getMonth()+1,d.getFullYear()).day===30?30:29}
+function leapMonthOf(y){for(let m=1;m<=12;m++){const s=toSolar(1,m,y,true);if(s){const b=fromSolar(s.getDate(),s.getMonth()+1,s.getFullYear());if(b.leap&&b.month===m&&b.year===y)return m}}return 0}
+const CAN=['Giáp','Ất','Bính','Đinh','Mậu','Kỷ','Canh','Tân','Nhâm','Quý'],CHI=['Tý','Sửu','Dần','Mão','Thìn','Tỵ','Ngọ','Mùi','Thân','Dậu','Tuất','Hợi'];
+const canChi=y=>CAN[(y+6)%10]+' '+CHI[(y+8)%12];
+return{fromSolar,toSolar,monthLength,leapMonthOf,canChi};
+})();
+
+// Lõi: tính lần diễn ra và tạo tệp lịch .ics (không phụ thuộc giao diện).
+const Core = (() => {
+  const TYPES = {
+    gio: { label: 'Giỗ', lunar: true, rem: [7, 1] },
+    sinhNhat: { label: 'Sinh nhật', lunar: false, rem: [1, 0] },
+    khac: { label: 'Khác', lunar: false, rem: [1, 0] },
+  };
+  const WD = ['Chủ Nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
+  const dOnly = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  const dm = (d) => `${d.getDate()}/${d.getMonth() + 1}`;
+  const wdm = (d) => `${WD[d.getDay()]} ${dm(d)}`;
+  const daysBetween = (a, b) => Math.round((Date.UTC(b.getFullYear(), b.getMonth(), b.getDate()) - Date.UTC(a.getFullYear(), a.getMonth(), a.getDate())) / 86400000);
+  const isLeapY = (y) => (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
+
+  function title(e) {
+    const l = e.name.toLowerCase();
+    if (e.type === 'gio') return l.startsWith('giỗ') ? e.name : 'Giỗ ' + e.name;
+    if (e.type === 'sinhNhat') return l.startsWith('sinh nhật') ? e.name : 'Sinh nhật ' + e.name;
+    return e.name;
+  }
+
+  // Lần diễn ra trong năm âm lịch ly (tháng thường; ngày 30 thiếu → 29).
+  function lunarIn(e, ly) {
+    const len = Lunar.monthLength(e.month, ly);
+    if (!len) return null;
+    const day = Math.min(e.day, len);
+    const date = Lunar.toSolar(day, e.month, ly);
+    if (!date) return null;
+    return { e, date, cycle: ly, lday: day, lmonth: e.month, adj30: day !== e.day, leapSame: Lunar.leapMonthOf(ly) === e.month };
+  }
+  function solarIn(e, y) {
+    let day = e.day;
+    if (e.month === 2 && day === 29 && !isLeapY(y)) day = 28;
+    day = Math.min(day, new Date(y, e.month, 0).getDate());
+    return { e, date: new Date(y, e.month - 1, day), cycle: y };
+  }
+  // Các lần diễn ra từ ngày `from` (gồm hôm nay) đến trước ngày `until`.
+  function between(e, from, until) {
+    const out = [];
+    const f = dOnly(from);
+    if (e.lunar) {
+      const ly0 = Lunar.fromSolar(f.getDate(), f.getMonth() + 1, f.getFullYear()).year;
+      for (let ly = ly0 - 1; ; ly++) {
+        const o = lunarIn(e, ly);
+        if (o && o.date >= until) break;
+        if (o && o.date >= f) out.push(o);
+        if (ly > ly0 + 400) break;
+      }
+    } else {
+      for (let y = f.getFullYear(); ; y++) {
+        const o = solarIn(e, y);
+        if (o.date >= until) break;
+        if (o.date >= f) out.push(o);
+      }
+    }
+    return out;
+  }
+  function upcoming(e, from, count) {
+    const until = new Date(from.getFullYear() + count + 2, 0, 1);
+    return between(e, from, until).slice(0, count);
+  }
+  function countLabel(o) {
+    if (!o.e.year) return null;
+    const n = o.cycle - o.e.year;
+    if (n <= 0) return null;
+    return o.e.type === 'gio' ? (n === 1 ? 'Giỗ đầu' : `Giỗ lần thứ ${n}`) : o.e.type === 'sinhNhat' ? `Tròn ${n} tuổi` : `Tròn ${n} năm`;
+  }
+  function dateLine(o) {
+    return o.e.lunar ? `${o.lday}/${o.lmonth} âm lịch · ${wdm(o.date)}` : wdm(o.date);
+  }
+
+  // ---------- Tệp lịch .ics ----------
+  const esc = (s) => String(s).replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
+  const ymd = (d) => `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
+  // Gập dòng dài hơn 75 byte (UTF-8) theo chuẩn iCalendar.
+  function fold(line) {
+    const enc = new TextEncoder();
+    if (enc.encode(line).length <= 75) return line;
+    const parts = [];
+    let cur = '', bytes = 0;
+    for (const ch of line) {
+      const b = enc.encode(ch).length;
+      if (bytes + b > (parts.length ? 74 : 75)) { parts.push(cur); cur = ''; bytes = 0; }
+      cur += ch; bytes += b;
+    }
+    parts.push(cur);
+    return parts.join('\r\n ');
+  }
+  // Nhắc lúc 7:00 sáng, trước n ngày (sự kiện cả ngày bắt đầu lúc 0:00).
+  const trigger = (n) => (n === 0 ? 'PT7H' : n === 1 ? '-PT17H' : `-P${n - 1}DT17H`);
+  function vevent(uid, date, summary, desc, rem, stamp) {
+    const end = new Date(date.getFullYear(), date.getMonth(), date.getDate() + 1);
+    const L = ['BEGIN:VEVENT', `UID:${uid}`, `DTSTAMP:${stamp}`, `DTSTART;VALUE=DATE:${ymd(date)}`, `DTEND;VALUE=DATE:${ymd(end)}`,
+      `SUMMARY:${esc(summary)}`, `DESCRIPTION:${esc(desc)}`, 'TRANSP:TRANSPARENT'];
+    for (const n of rem.slice(0, 2)) {
+      L.push('BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${esc(n === 0 ? 'Hôm nay: ' + summary : n === 1 ? 'Ngày mai: ' + summary : `Còn ${n} ngày: ${summary}`)}`, `TRIGGER:${trigger(n)}`, 'END:VALARM');
+    }
+    L.push('END:VEVENT');
+    return L;
+  }
+  /**
+   * events: danh sách ngày; opt: {from: Date, years: số năm, heroes: danh sách anh hùng hoặc null, renewal: bool}
+   * Trả về {text, count}.
+   */
+  function buildIcs(events, opt) {
+    const from = dOnly(opt.from);
+    const until = new Date(from.getFullYear() + opt.years, from.getMonth(), from.getDate());
+    const now = new Date();
+    const stamp = now.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+    const L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Nho Ngay//Lich gio gia dinh//VI', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'X-WR-CALNAME:Nhớ Ngày', 'X-WR-TIMEZONE:Asia/Ho_Chi_Minh'];
+    let count = 0;
+    for (const e of events) {
+      for (const o of between(e, from, until)) {
+        const parts = [dateLine(o)];
+        const c = countLabel(o); if (c) parts.push(c);
+        if (o.adj30) parts.push(`Tháng ${o.lmonth} năm nay thiếu, tính ngày 29`);
+        if (e.note) parts.push(e.note);
+        L.push(...vevent(`nhongay-${e.id}-${o.date.getFullYear()}${String(o.date.getMonth() + 1).padStart(2, '0')}@nhongay`, o.date, title(e), parts.join(' · '), e.reminders || [], stamp));
+        count++;
+      }
+    }
+    if (opt.heroes) {
+      for (const h of opt.heroes) {
+        const he = { id: 'hero-' + h.id, lunar: true, day: h.d, month: h.m, type: 'khac', name: h.t };
+        for (const o of between(he, from, until)) {
+          L.push(...vevent(`nhongay-${he.id}-${o.date.getFullYear()}@nhongay`, o.date, h.t, `${o.lday}/${o.lmonth} âm lịch · Ngày kỷ niệm anh hùng dân tộc`, [0], stamp));
+          count++;
+        }
+      }
+    }
+    if (opt.renewal) {
+      // Khoảng 1 tháng trước khi lịch hết hạn.
+      const last = new Date(until.getFullYear(), until.getMonth(), until.getDate() - 30);
+      if (last > from) {
+        L.push(...vevent(`nhongay-giahan-${ymd(last)}@nhongay`, last, 'Gia hạn lịch Nhớ Ngày',
+          'Lịch nhắc ngày giỗ sắp hết. Mở trang Nhớ Ngày, bấm "Tạo tệp lịch" để tạo lịch cho những năm tiếp theo.', [0], stamp));
+        count++;
+      }
+    }
+    L.push('END:VCALENDAR');
+    return { text: L.map(fold).join('\r\n') + '\r\n', count };
+  }
+
+  const HEROES = [
+    { id: 'an_duong_vuong', t: 'Lễ hội Cổ Loa tưởng nhớ An Dương Vương', d: 6, m: 1 },
+    { id: 'quang_trung_dong_da', t: 'Chiến thắng Ngọc Hồi – Đống Đa của vua Quang Trung', d: 5, m: 1 },
+    { id: 'phung_hung', t: 'Ngày giỗ Bố Cái Đại vương Phùng Hưng', d: 8, m: 1 },
+    { id: 'mai_hac_de', t: 'Ngày giỗ vua Mai Hắc Đế', d: 13, m: 1 },
+    { id: 'hai_ba_trung', t: 'Ngày giỗ Hai Bà Trưng', d: 6, m: 2 },
+    { id: 'ba_trieu', t: 'Ngày giỗ Bà Triệu', d: 22, m: 2 },
+    { id: 'hung_vuong', t: 'Giỗ Tổ các Vua Hùng', d: 10, m: 3 },
+    { id: 'ly_thai_to', t: 'Ngày đăng quang của vua Lý Thái Tổ', d: 15, m: 3 },
+    { id: 'ly_thuong_kiet', t: 'Ngày giỗ Thái úy Lý Thường Kiệt', d: 2, m: 6 },
+    { id: 'quang_trung_gio', t: 'Ngày giỗ vua Quang Trung', d: 29, m: 7 },
+    { id: 'ngo_quyen', t: 'Ngày giỗ Đức vương Ngô Quyền', d: 14, m: 8 },
+    { id: 'nguyen_trai', t: 'Ngày giỗ Nguyễn Trãi', d: 16, m: 8 },
+    { id: 'tran_hung_dao', t: 'Ngày giỗ Hưng Đạo Đại vương Trần Quốc Tuấn', d: 20, m: 8 },
+    { id: 'le_lai', t: 'Ngày giỗ Trung túc vương Lê Lai', d: 21, m: 8 },
+    { id: 'le_loi', t: 'Ngày giỗ vua Lê Thái Tổ (Lê Lợi)', d: 22, m: 8 },
+  ];
+
+  return { TYPES, WD, dOnly, dm, wdm, daysBetween, title, upcoming, between, countLabel, dateLine, buildIcs, HEROES };
+})();
+
+</script>
+<script>
+{
+  const KEY = 'nhongay_events_v1', OPT = 'nhongay_opts_v1';
+  const $ = (id) => document.getElementById(id);
+  const escH = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const load = (k, def) => { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? def; } catch (e) { return def; } };
+  const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* trình duyệt chặn lưu */ } };
+
+  const clean = (e) => {
+    const t = Core.TYPES[e.type] ? e.type : 'khac';
+    const n = (x) => Number.isFinite(+x) ? Math.trunc(+x) : NaN;
+    return {
+      id: String(e.id || Date.now().toString(36) + Math.random().toString(36).slice(2, 6)),
+      name: String(e.name || '').trim().slice(0, 80),
+      type: t,
+      lunar: typeof e.lunar === 'boolean' ? e.lunar : Core.TYPES[t].lunar,
+      day: Math.min(Math.max(n(e.day) || 1, 1), 31),
+      month: Math.min(Math.max(n(e.month) || 1, 1), 12),
+      year: n(e.year) > 1700 && n(e.year) < 2300 ? n(e.year) : undefined,
+      reminders: (Array.isArray(e.reminders) ? e.reminders : Core.TYPES[t].rem).map(Number).filter((x) => [0, 1, 3, 7].includes(x)).slice(0, 2),
+      note: String(e.note || '').slice(0, 200),
+    };
+  };
+  let events = load(KEY, []).map(clean).filter((e) => e.name);
+  const opts = Object.assign({ years: 10, heroes: false }, load(OPT, {}));
+  const save = () => { store(KEY, events); render(); };
+
+  // ---------- Đầu trang ----------
+  const now = new Date(), today = Core.dOnly(now);
+  const lt = Lunar.fromSolar(today.getDate(), today.getMonth() + 1, today.getFullYear());
+  $('today').textContent = `Hôm nay: ${Core.WD[today.getDay()]} ${today.getDate()}/${today.getMonth() + 1}/${today.getFullYear()} · ${lt.day}/${lt.month}${lt.leap ? ' nhuận' : ''} âm lịch · năm ${Lunar.canChi(lt.year)}`;
+
+  // ---------- Danh sách ----------
+  const ICON = {
+    gio: '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 21c-4 0-7-3-7-6 3 0 5 1 7 3 2-2 4-3 7-3 0 3-3 6-7 6z"/><path d="M12 18V9M9 5c1 1.5 1.5 3 3 4 1.5-1 2-2.5 3-4"/></svg>',
+    sinhNhat: '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="11" width="16" height="9" rx="2"/><path d="M4 15c2 1 4 1 6 0s4-1 6 0 3 1 4 0M12 11V7M12 3.5v.5"/></svg>',
+    khac: '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>',
+  };
+  function render() {
+    const items = events.map((e) => ({ e, o: Core.upcoming(e, today, 1)[0] })).filter((x) => x.o)
+      .sort((a, b) => a.o.date - b.o.date || a.e.name.localeCompare(b.e.name, 'vi'));
+    $('list').innerHTML = items.length ? items.map(({ e, o }) => {
+      const d = Core.daysBetween(today, o.date);
+      const c = Core.countLabel(o);
+      const badge = d === 0 ? '<span class="dd" style="font-size:18px">Hôm nay</span>' : d === 1 ? '<span class="dd" style="font-size:18px">Ngày mai</span>' : `<span class="dd">${d}<small>ngày</small></span>`;
+      return `<button class="ev t-${e.type}" data-id="${escH(e.id)}"><span class="ic">${ICON[e.type]}</span><span><span class="nm">${escH(Core.title(e))}</span><br><span class="ln">${escH(Core.dateLine(o))}${c ? ' · ' + escH(c) : ''}</span></span>${badge}</button>`;
+    }).join('') : '<div class="empty">Chưa có ngày nào. Bấm <b>+ Thêm ngày</b> để ghi ngày giỗ, sinh nhật đầu tiên.</div>';
+    updateExportInfo();
+  }
+  $('list').addEventListener('click', (ev) => {
+    const b = ev.target.closest('.ev');
+    if (b) openDlg(events.find((e) => e.id === b.dataset.id));
+  });
+
+  // ---------- Hộp thoại thêm / sửa ----------
+  let cur = null, editing = null, calTouched = false;
+  const REM = [[7, 'Trước 7 ngày'], [3, 'Trước 3 ngày'], [1, 'Trước 1 ngày'], [0, 'Đúng ngày']];
+  const maxDay = () => (cur.lunar ? 30 : cur.month === 2 ? 29 : new Date(2001, cur.month, 0).getDate());
+  function fillSelect(el, max, val) {
+    el.innerHTML = Array.from({ length: max }, (_, i) => `<option value="${i + 1}">${i + 1}</option>`).join('');
+    el.value = String(Math.min(val, max));
+  }
+  function openDlg(e) {
+    editing = e || null;
+    cur = e ? { ...e, reminders: [...e.reminders] } : clean({ type: 'gio', name: '' });
+    calTouched = !!e;
+    $('dlgTitle').textContent = e ? 'Sửa ngày' : 'Thêm ngày';
+    $('fName').value = cur.name; $('fYear').value = cur.year || ''; $('fNote').value = cur.note;
+    $('eName').hidden = true;
+    $('editActs').hidden = !e;
+    paint();
+    $('dlg').hidden = false;
+    document.body.style.overflow = 'hidden';
+    setTimeout(() => (e ? $('save') : $('fName')).focus(), 50);
+  }
+  function closeDlg() { $('dlg').hidden = true; document.body.style.overflow = ''; }
+  function readForm() {
+    cur.name = $('fName').value.trim();
+    const y = $('fYear').value.trim();
+    cur.year = /^\d{4}$/.test(y) ? +y : undefined;
+    cur.note = $('fNote').value.trim();
+    cur.day = +$('fDay').value; cur.month = +$('fMonth').value;
+  }
+  function paint() {
+    for (const b of $('types').children) b.setAttribute('aria-pressed', b.dataset.t === cur.type);
+    for (const b of $('cal').children) b.setAttribute('aria-pressed', (b.dataset.l === '1') === cur.lunar);
+    fillSelect($('fMonth'), 12, cur.month);
+    fillSelect($('fDay'), maxDay(), cur.day);
+    cur.day = +$('fDay').value;
+    $('fName').placeholder = { gio: 'Ví dụ: Ông nội', sinhNhat: 'Ví dụ: Bé Na', khac: 'Ví dụ: Kỷ niệm ngày cưới' }[cur.type];
+    $('lYear').textContent = cur.type === 'gio' ? (cur.lunar ? 'Năm mất (âm lịch) – không bắt buộc' : 'Năm mất – không bắt buộc') : cur.type === 'sinhNhat' ? 'Năm sinh – không bắt buộc' : 'Năm bắt đầu – không bắt buộc';
+    $('rem').innerHTML = REM.map(([n, t]) => `<button data-n="${n}" aria-pressed="${cur.reminders.includes(n)}">${t}</button>`).join('');
+    preview();
+  }
+  function preview() {
+    const list = Core.upcoming({ ...cur, name: cur.name || ' ' }, today, 5);
+    if (!list.length) { $('prev').textContent = ''; return; }
+    const o = list[0], d = Core.daysBetween(today, o.date), c = Core.countLabel(o);
+    const note = o.adj30 ? `<br>Tháng ${o.lmonth} âm năm nay chỉ có 29 ngày nên tính vào ngày 29.` : o.leapSame ? `<br>Năm nay có tháng ${o.lmonth} nhuận; tính theo tháng thường (tháng đầu).` : '';
+    $('prev').innerHTML = `<b>Lần tới: ${Core.WD[o.date.getDay()]}, ${o.date.getDate()}/${o.date.getMonth() + 1}/${o.date.getFullYear()}</b> · ${d === 0 ? 'Hôm nay' : d === 1 ? 'Ngày mai' : 'còn ' + d + ' ngày'}${c ? ' · ' + escH(c) : ''}${note}`
+      + `<br><span class="muted">Các năm sau: ${list.slice(1).map((x) => `${x.date.getFullYear()}: ${Core.wdm(x.date)}`).join(' · ')}</span>`;
+    // Giỗ nhập theo dương lịch, có năm → gợi ý ngày âm.
+    const sug = $('sug');
+    if (cur.type === 'gio' && !cur.lunar && cur.year && cur.day <= new Date(cur.year, cur.month, 0).getDate()) {
+      const l = Lunar.fromSolar(cur.day, cur.month, cur.year);
+      sug.innerHTML = `Ngày âm tương ứng: <b>${l.day}/${l.month}${l.leap ? ' nhuận' : ''}</b> năm ${Lunar.canChi(l.year)} (${l.year}). <button class="btn small" id="useLunar" style="margin-top:8px">Tính giỗ theo ngày âm này</button>`;
+      sug.hidden = false;
+      $('useLunar').onclick = () => { cur.lunar = true; cur.day = l.day; cur.month = l.month; cur.year = l.year; $('fYear').value = l.year; calTouched = true; paint(); };
+    } else sug.hidden = true;
+  }
+  $('types').addEventListener('click', (ev) => {
+    const b = ev.target.closest('button'); if (!b) return;
+    readForm(); cur.type = b.dataset.t;
+    if (!calTouched) cur.lunar = Core.TYPES[cur.type].lunar;
+    if (!editing) cur.reminders = [...Core.TYPES[cur.type].rem];
+    paint();
+  });
+  $('cal').addEventListener('click', (ev) => {
+    const b = ev.target.closest('button'); if (!b) return;
+    readForm(); cur.lunar = b.dataset.l === '1'; calTouched = true; paint();
+  });
+  $('fMonth').addEventListener('change', () => { readForm(); paint(); });
+  $('fDay').addEventListener('change', () => { readForm(); preview(); });
+  $('fYear').addEventListener('input', () => { readForm(); preview(); });
+  $('fName').addEventListener('input', () => { $('eName').hidden = true; });
+  $('rem').addEventListener('click', (ev) => {
+    const b = ev.target.closest('button'); if (!b) return;
+    const n = +b.dataset.n;
+    if (cur.reminders.includes(n)) cur.reminders = cur.reminders.filter((x) => x !== n);
+    else { cur.reminders.push(n); if (cur.reminders.length > 2) cur.reminders.shift(); }
+    cur.reminders.sort((a, b2) => b2 - a);
+    paint();
+  });
+  $('save').onclick = () => {
+    readForm();
+    if (!cur.name) { $('eName').hidden = false; $('fName').focus(); return; }
+    const e = clean(cur);
+    const i = events.findIndex((x) => x.id === e.id);
+    if (i >= 0) events[i] = e; else events.push(e);
+    save(); closeDlg();
+    flash(editing ? 'Đã lưu thay đổi. Nhớ cập nhật lịch trong điện thoại (xem "Thêm, sửa hay xoá ngày sau này").' : 'Đã thêm. Mở lại ngày này và bấm "Chỉ đưa ngày này vào Lịch" nếu bạn đã tạo lịch trước đó.');
+  };
+  $('cancel').onclick = closeDlg;
+  $('dlg').addEventListener('click', (ev) => { if (ev.target === $('dlg')) closeDlg(); });
+  document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && !$('dlg').hidden) closeDlg(); });
+  $('del').onclick = () => {
+    if ($('del').dataset.confirm !== '1') { $('del').dataset.confirm = '1'; $('del').textContent = 'Bấm lần nữa để xoá'; return; }
+    events = events.filter((x) => x.id !== editing.id); save(); closeDlg();
+    $('del').dataset.confirm = ''; $('del').textContent = 'Xoá';
+    flash('Đã xoá. Ngày này vẫn còn trong ứng dụng Lịch cho tới khi bạn xoá ở đó.');
+  };
+  $('one').onclick = () => { readForm(); if (!cur.name) { $('eName').hidden = false; return; } download([clean(cur)], false, 'NhoNgay-' + slug(cur.name)); };
+  $('addBtn').onclick = () => openDlg(null);
+
+  // ---------- Xuất lịch ----------
+  const slug = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/gi, 'd').replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '').slice(0, 30) || 'ngay';
+  function paintYears() { for (const b of $('years').children) b.setAttribute('aria-pressed', +b.dataset.y === opts.years); $('heroes').checked = !!opts.heroes; }
+  $('years').addEventListener('click', (ev) => { const b = ev.target.closest('button'); if (!b) return; opts.years = +b.dataset.y; store(OPT, opts); paintYears(); updateExportInfo(); });
+  $('heroes').addEventListener('change', () => { opts.heroes = $('heroes').checked; store(OPT, opts); updateExportInfo(); });
+  function updateExportInfo() {
+    const end = today.getFullYear() + opts.years;
+    $('exportInfo').textContent = events.length || opts.heroes
+      ? `Lịch từ hôm nay đến ${today.getDate()}/${today.getMonth() + 1}/${end}, gồm ${events.length} ngày của gia đình${opts.heroes ? ' và 15 ngày kỷ niệm anh hùng dân tộc' : ''}.`
+      : 'Thêm ít nhất một ngày trước khi tạo lịch.';
+  }
+  function download(list, all, name) {
+    const r = Core.buildIcs(list, { from: today, years: opts.years, heroes: all && opts.heroes ? Core.HEROES : null, renewal: all });
+    if (!r.count) { flash('Không có sự kiện nào để đưa vào Lịch.'); return; }
+    const blob = new Blob([r.text], { type: 'text/calendar;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = name + '.ics';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+    flash(`Đã tạo tệp lịch với ${r.count} sự kiện. Làm theo hướng dẫn bên dưới để thêm vào Lịch.`);
+  }
+  $('exportAll').onclick = () => {
+    if (!events.length && !opts.heroes) { flash('Thêm ít nhất một ngày trước khi tạo lịch.'); return; }
+    download(events, true, 'NhoNgay');
+  };
+
+  // ---------- Sao lưu (cùng định dạng với app Nhớ Ngày) ----------
+  $('backup').onclick = () => {
+    const data = JSON.stringify({ app: 'nho_ngay', version: 1, exportedAt: new Date().toISOString(), events }, null, 2);
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([data], { type: 'application/json' }));
+    a.download = `nho-ngay-sao-luu-${today.getFullYear()}${String(today.getMonth() + 1).padStart(2, '0')}${String(today.getDate()).padStart(2, '0')}.json`;
+    document.body.appendChild(a); a.click(); a.remove();
+    flash('Đã tạo tệp sao lưu.');
+  };
+  $('restore').addEventListener('change', async (ev) => {
+    const f = ev.target.files[0]; ev.target.value = '';
+    if (!f) return;
+    try {
+      const d = JSON.parse(await f.text());
+      const list = (Array.isArray(d) ? d : d.events || []).map(clean).filter((e) => e.name);
+      let added = 0;
+      for (const e of list) if (!events.some((x) => x.id === e.id)) { events.push(e); added++; }
+      save();
+      flash(list.length ? (added ? `Đã thêm ${added} ngày từ tệp sao lưu.` : 'Các ngày trong tệp đã có sẵn.') : 'Tệp không chứa dữ liệu Nhớ Ngày.');
+    } catch (e) { flash('Không đọc được tệp này.'); }
+  });
+
+  let flashT;
+  function flash(t) { $('msg').textContent = t; clearTimeout(flashT); flashT = setTimeout(() => ($('msg').textContent = ''), 9000); if (!$('dlg').hidden) return; }
+  paintYears();
+  render();
+  if (!events.length) $('help').open = true;
+}
+
+</script>
+</body>
+</html>
