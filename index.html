@@ -54,6 +54,7 @@ header h1{font-size:clamp(32px,6vw,44px);font-weight:800}
 .hbody ol{padding-left:22px;margin:0 0 16px}
 .hbody li{margin:7px 0}
 .tip{background:var(--tint);border-radius:12px;padding:10px 14px;font-size:16px;margin:0 0 16px}
+.warnbox{border:2px solid var(--warn);border-radius:12px;padding:10px 14px;font-size:16px;margin:0 0 10px}
 </style>
 <details class="help" id="help">
   <summary>Hướng dẫn sử dụng</summary>
@@ -83,6 +84,13 @@ header h1{font-size:clamp(32px,6vw,44px);font-weight:800}
       <li>Mở ứng dụng Lịch, xem tới tháng có ngày giỗ để kiểm tra.</li>
     </ol>
     <p class="tip">Từ đây điện thoại <b>tự nhắc</b>, không cần mở lại trang này. Khi thêm một ngày mới: lưu ngày đó, mở lại và bấm <b>Chỉ đưa ngày này vào Lịch</b>.</p>
+    <h3><span class="n">4</span>Giữ danh sách không bị mất</h3>
+    <p class="warnbox"><b>Lưu ý:</b> danh sách chỉ lưu trong Safari của máy này. iPhone <b>tự xoá dữ liệu của trang</b> nếu bạn <b>không mở trang trong khoảng 7 ngày</b>. Các ngày đã đưa vào ứng dụng Lịch <b>vẫn còn và vẫn nhắc</b>, nhưng danh sách trên trang sẽ trống.</p>
+    <ol>
+      <li><b>Thêm trang vào Màn hình chính</b> (nên làm): trong Safari bấm nút <b>Chia sẻ</b> (ô vuông có mũi tên lên) › <b>Thêm vào MH chính</b> › <b>Thêm</b>. Từ đó mở trang bằng biểu tượng <b>Nhớ Ngày</b> trên màn hình; iPhone giữ dữ liệu như một app.</li>
+      <li><b>Sao lưu ra tệp</b> sau mỗi lần thêm hoặc sửa (phần <b>Sao lưu</b> cuối trang), gửi tệp cho chính mình qua Zalo hoặc email.</li>
+      <li>Mở trang thấy danh sách trống: bấm <b>Khôi phục từ tệp</b> và chọn tệp đã sao lưu.</li>
+    </ol>
   </div>
 </details>
 </div></header>
@@ -190,6 +198,10 @@ details.how summary{min-height:44px;display:flex;align-items:center;font-weight:
     <label class="check"><input type="checkbox" id="heroes"> Thêm ngày kỷ niệm 15 anh hùng dân tộc (nhắc đúng ngày)</label>
     <button class="btn" id="exportAll" style="width:100%;margin-top:8px">Tạo tệp lịch</button>
     <p class="note muted" id="exportInfo"></p>
+    <div class="warnbox" id="afterExport" hidden role="status">
+      <b>Nên sao lưu ngay.</b> Danh sách trên trang sẽ bị iPhone xoá nếu bạn không mở trang trong khoảng 7 ngày (lịch đã thêm vẫn còn). Sao lưu ra tệp và gửi cho chính mình qua Zalo để lần sau khôi phục lại.
+      <button class="btn small" id="backupNow" style="display:block;margin-top:10px">Sao lưu ngay</button>
+    </div>
     <details class="how" open>
       <summary>Cách thêm vào iPhone</summary>
       <ol class="steps">
@@ -221,7 +233,7 @@ details.how summary{min-height:44px;display:flex;align-items:center;font-weight:
 <section class="sec wrap" style="padding-bottom:34px">
   <h2>Sao lưu</h2>
   <div class="box">
-    <p style="margin-top:0" class="note">Danh sách chỉ lưu trong trình duyệt của máy này. Nên sao lưu ra tệp và gửi cho chính mình (Zalo, email). Tệp dùng được với cả app Nhớ Ngày trên Android.</p>
+    <p style="margin-top:0" class="note">Danh sách chỉ lưu trong trình duyệt của máy này, không lưu trên mạng. Trên iPhone, dữ liệu trang <b>bị xoá nếu không mở trang khoảng 7 ngày</b> (trừ khi mở từ biểu tượng trên Màn hình chính). Nên sao lưu ra tệp và gửi cho chính mình (Zalo, email). Tệp dùng được với cả app Nhớ Ngày trên Android.</p>
     <div class="acts" style="margin-top:6px">
       <button class="btn ghost small" id="backup">Sao lưu ra tệp</button>
       <label class="btn ghost small" style="display:inline-flex;align-items:center;justify-content:center">Khôi phục từ tệp<input type="file" id="restore" accept=".json,application/json" hidden></label>
@@ -604,6 +616,7 @@ const Core = (() => {
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 60000);
     flash(`Đã tạo tệp lịch với ${r.count} sự kiện. Làm theo hướng dẫn bên dưới để thêm vào Lịch.`);
+    if (events.length) $('afterExport').hidden = false;
   }
   $('exportAll').onclick = () => {
     if (!events.length && !opts.heroes) { flash('Thêm ít nhất một ngày trước khi tạo lịch.'); return; }
@@ -611,14 +624,17 @@ const Core = (() => {
   };
 
   // ---------- Sao lưu (cùng định dạng với app Nhớ Ngày) ----------
-  $('backup').onclick = () => {
+  const doBackup = () => {
     const data = JSON.stringify({ app: 'nho_ngay', version: 1, exportedAt: new Date().toISOString(), events }, null, 2);
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([data], { type: 'application/json' }));
     a.download = `nho-ngay-sao-luu-${today.getFullYear()}${String(today.getMonth() + 1).padStart(2, '0')}${String(today.getDate()).padStart(2, '0')}.json`;
     document.body.appendChild(a); a.click(); a.remove();
-    flash('Đã tạo tệp sao lưu.');
+    flash('Đã tạo tệp sao lưu. Gửi tệp này cho chính mình qua Zalo hoặc email để giữ lại.');
+    $('afterExport').hidden = true;
   };
+  $('backup').onclick = doBackup;
+  $('backupNow').onclick = doBackup;
   $('restore').addEventListener('change', async (ev) => {
     const f = ev.target.files[0]; ev.target.value = '';
     if (!f) return;
